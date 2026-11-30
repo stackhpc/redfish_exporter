@@ -100,7 +100,7 @@ func parseChassisTemperature(ch chan<- prometheus.Metric, chassisID string, chas
 	chassisTemperatureSensorName := chassisTemperature.Name
 	chassisTemperatureSensorID := chassisTemperature.MemberID
 	chassisTemperatureStatus := chassisTemperature.Status
-	chassisTemperatureLabelvalues := []string{"temperature", chassisID, chassisTemperatureSensorName, chassisTemperatureSensorID}
+	chassisTemperatureLabelvalues := []string{"Thermal", chassisID, chassisTemperatureSensorName, chassisTemperatureSensorID}
 
 	chassisTemperatureStatusHealth := chassisTemperatureStatus.Health
 	if chassisTemperatureStatusHealthValue, ok := common.ParseCommonStatusHealth(chassisTemperatureStatusHealth); ok {
@@ -124,7 +124,7 @@ func parseChassisTemperature(ch chan<- prometheus.Metric, chassisID string, chas
 
 func parseFan(ch chan<- prometheus.Metric, chassisID *string, chassisFan *schemas.ThermalFan) {
 	chassisFanID := chassisFan.MemberID
-	chassisFanLabelvalues := []string{"fan", *chassisID, chassisFan.Name, chassisFanID}
+	chassisFanLabelvalues := []string{"Thermal", *chassisID, chassisFan.Name, chassisFanID}
 
 	var chassisFanPercentage *float64
 	switch chassisFan.ReadingUnits {

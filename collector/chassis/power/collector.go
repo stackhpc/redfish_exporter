@@ -87,7 +87,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func parseVoltage(ch chan<- prometheus.Metric, chassisID string, voltageInfo schemas.Voltage) {
-	labelValues := []string{"power_voltage", chassisID, voltageInfo.Name, voltageInfo.MemberID}
+	labelValues := []string{"Power", chassisID, voltageInfo.Name, voltageInfo.MemberID}
 	if chassisPowerInfoVoltageStateValue, ok := common.ParseCommonStatusState(voltageInfo.Status.State); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["chassis_power_voltage_state"].Desc, prometheus.GaugeValue, chassisPowerInfoVoltageStateValue, labelValues...)
 	}
@@ -97,7 +97,7 @@ func parseVoltage(ch chan<- prometheus.Metric, chassisID string, voltageInfo sch
 }
 
 func parsePowerControl(ch chan<- prometheus.Metric, chassisID string, powerControl schemas.PowerControl) {
-	labelValues := []string{"power_wattage", chassisID, powerControl.Name, powerControl.MemberID}
+	labelValues := []string{"Power", chassisID, powerControl.Name, powerControl.MemberID}
 	if powerControl.PowerMetrics.AverageConsumedWatts != nil {
 		ch <- prometheus.MustNewConstMetric(power_common.MetricMap["chassis_power_average_consumed_watts"].Desc, prometheus.GaugeValue, float64(*powerControl.PowerMetrics.AverageConsumedWatts), labelValues...)
 	}

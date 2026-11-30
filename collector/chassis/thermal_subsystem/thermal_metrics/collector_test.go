@@ -28,8 +28,8 @@ func TestPublicTower_2026_2(t *testing.T) {
 
 	collector := thermal_metrics.NewCollector(&ctx, logger, &chassis[0].ID, thermalSubsystem)
 	expected := `
-		redfish_chassis_temperature_celsius{chassis_id="Tower",resource="temperature",sensor="Exhaust",sensor_id="/redfish/v1/Chassis/Tower/Sensors/ExhaustTemp"} 40.5
-       	redfish_chassis_temperature_celsius{chassis_id="Tower",resource="temperature",sensor="Intake",sensor_id="/redfish/v1/Chassis/Tower/Sensors/IntakeTemp"} 24.8
+		redfish_chassis_temperature_celsius{chassis_id="Tower",resource="ThermalMetrics",sensor="Exhaust",sensor_id="/redfish/v1/Chassis/Tower/Sensors/ExhaustTemp"} 40.5
+       	redfish_chassis_temperature_celsius{chassis_id="Tower",resource="ThermalMetrics",sensor="Intake",sensor_id="/redfish/v1/Chassis/Tower/Sensors/IntakeTemp"} 24.8
 	`
 	redfish_test.CollectAndCompare(t, collector, expected,
 		"redfish_chassis_temperature_celsius",

@@ -85,7 +85,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) parseDrive(ch chan<- prometheus.Metric, drive *schemas.Drive) {
-	systemdriveLabelValues := []string{*c.systemName, *c.hostname, "drive", drive.Name, drive.ID}
+	systemdriveLabelValues := []string{*c.systemName, *c.hostname, "Drive", drive.Name, drive.ID}
 	if driveStateValue, ok := common.ParseCommonStatusState(drive.Status.State); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["system_storage_drive_state"].Desc, prometheus.GaugeValue, driveStateValue, systemdriveLabelValues...)
 	}
