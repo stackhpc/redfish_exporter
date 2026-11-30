@@ -211,7 +211,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) collectOverallMetrics(ch chan<- prometheus.Metric, system *schemas.ComputerSystem) {
-	systemLabelValues := []string{system.HostName, "system", system.ID}
+	systemLabelValues := []string{system.HostName, "ComputerSystem", system.ID}
 	if healthStatusValue, ok := common.ParseCommonStatusHealth(system.Status.Health); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["system_health_state"].Desc, prometheus.GaugeValue, healthStatusValue, systemLabelValues...)
 	}

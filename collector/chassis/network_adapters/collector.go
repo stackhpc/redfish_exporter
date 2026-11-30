@@ -88,7 +88,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) collectNetworkAdapter(ch chan<- prometheus.Metric, networkAdapter *schemas.NetworkAdapter, logContext *slog.Logger) error {
-	chassisNetworkAdapterLabelValues := []string{"network_adapter", c.chassis.ID, networkAdapter.Name, networkAdapter.ID}
+	chassisNetworkAdapterLabelValues := []string{"NetworkAdapter", c.chassis.ID, networkAdapter.Name, networkAdapter.ID}
 	if networkAdapterStateValue, ok := common.ParseCommonStatusState(networkAdapter.Status.State); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["chassis_network_adapter_state"].Desc, prometheus.GaugeValue, networkAdapterStateValue, chassisNetworkAdapterLabelValues...)
 	}
@@ -161,7 +161,7 @@ func parsePortLinkStatus(status schemas.PortLinkStatus) (float64, bool) {
 func (c *Collector) parseNetworkPort(ch chan<- prometheus.Metric, networkPort *schemas.NetworkPort, networkAdapterName string, networkAdapterID string) {
 	networkPortLinkType := networkPort.ActiveLinkTechnology
 	networkPortConnectionType := networkPort.FCPortConnectionType
-	chassisNetworkPortLabelValues := []string{"network_port", c.chassis.ID, networkAdapterName, networkAdapterID, networkPort.Name, networkPort.ID, string(networkPortLinkType), string(networkPortConnectionType), networkPort.PhysicalPortNumber}
+	chassisNetworkPortLabelValues := []string{"NetworkPort", c.chassis.ID, networkAdapterName, networkAdapterID, networkPort.Name, networkPort.ID, string(networkPortLinkType), string(networkPortConnectionType), networkPort.PhysicalPortNumber}
 
 	if networkPort.CurrentLinkSpeedMbps != nil {
 		ch <- prometheus.MustNewConstMetric(metricMap["chassis_network_port_link_speed_gbps"].Desc, prometheus.GaugeValue, float64(*networkPort.CurrentLinkSpeedMbps)/1000.0, chassisNetworkPortLabelValues...)
@@ -185,7 +185,7 @@ func (c *Collector) parseNetworkPort(ch chan<- prometheus.Metric, networkPort *s
 func (c *Collector) parsePort(ch chan<- prometheus.Metric, port *schemas.Port, networkAdapterName string, networkAdapterID string) {
 	networkPortLinkType := port.LinkNetworkTechnology
 	networkPortConnectionType := port.FibreChannel.PortConnectionType
-	chassisNetworkPortLabelValues := []string{"network_port", c.chassis.ID, networkAdapterName, networkAdapterID, port.Name, port.ID, string(networkPortLinkType), string(networkPortConnectionType), port.Location.PartLocation.ServiceLabel}
+	chassisNetworkPortLabelValues := []string{"Port", c.chassis.ID, networkAdapterName, networkAdapterID, port.Name, port.ID, string(networkPortLinkType), string(networkPortConnectionType), port.Location.PartLocation.ServiceLabel}
 
 	if port.CurrentSpeedGbps != nil {
 		ch <- prometheus.MustNewConstMetric(metricMap["chassis_network_port_link_speed_gbps"].Desc, prometheus.GaugeValue, *port.CurrentSpeedGbps, chassisNetworkPortLabelValues...)

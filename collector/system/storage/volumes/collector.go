@@ -93,7 +93,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) parseVolume(ch chan<- prometheus.Metric, volume *schemas.Volume) {
-	systemVolumeLabelValues := []string{*c.systemName, *c.hostname, "volume", volume.Name, volume.ID}
+	systemVolumeLabelValues := []string{*c.systemName, *c.hostname, "Volume", volume.Name, volume.ID}
 	if volumeStateValue, ok := common.ParseCommonStatusState(volume.Status.State); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["system_storage_volume_state"].Desc, prometheus.GaugeValue, volumeStateValue, systemVolumeLabelValues...)
 	}

@@ -74,17 +74,17 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 
 	wg := &sync.WaitGroup{}
 	for _, controller := range storageControllers {
-		wg.Go(func() { c.parseController(ch, controller) })
+		wg.Go(func() { c.parseController(ch, controller, "StorageController") })
 	}
 	for _, controller := range c.storage.StorageControllers { // Deprecated in Redfish v1.13.0
-		wg.Go(func() { c.parseController(ch, &controller) })
+		wg.Go(func() { c.parseController(ch, &controller, "Storage") })
 	}
 	wg.Wait()
 	c.Log.Debug("collection complete", "duration", time.Since(startTime))
 }
 
-func (c *Collector) parseController(ch chan<- prometheus.Metric, controller *schemas.StorageController) {
-	controllerLabelValues := []string{*c.systemName, *c.hostname, "storage_controller", controller.Name, controller.ODataID}
+func (c *Collector) parseController(ch chan<- prometheus.Metric, controller *schemas.StorageController, resource string) {
+	controllerLabelValues := []string{*c.systemName, *c.hostname, resource, controller.Name, controller.ODataID}
 	if stateValue, ok := common.ParseCommonStatusState(controller.Status.State); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["system_storage_controller_state"].Desc, prometheus.GaugeValue, stateValue, controllerLabelValues...)
 	}

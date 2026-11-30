@@ -81,7 +81,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) parseMemory(ch chan<- prometheus.Metric, memory *schemas.Memory) {
-	systemMemoryLabelValues := []string{c.system.Name, c.system.HostName, "memory", memory.Name, memory.ID}
+	systemMemoryLabelValues := []string{c.system.Name, c.system.HostName, "Memory", memory.Name, memory.ID}
 	if stateValue, ok := common.ParseCommonStatusState(memory.Status.State); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["system_memory_state"].Desc, prometheus.GaugeValue, stateValue, systemMemoryLabelValues...)
 	}

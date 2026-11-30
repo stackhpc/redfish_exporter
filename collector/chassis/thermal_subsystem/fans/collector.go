@@ -60,7 +60,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func parseFan(ch chan<- prometheus.Metric, chassisID *string, chassisFan *schemas.Fan) {
-	chassisFanLabelvalues := []string{"fan", *chassisID, chassisFan.Name, chassisFan.ID}
+	chassisFanLabelvalues := []string{"Fan", *chassisID, chassisFan.Name, chassisFan.ID}
 
 	if chassisFan.SpeedPercent.SpeedRPM != nil {
 		ch <- prometheus.MustNewConstMetric(thermal_common.MetricMap["chassis_fan_rpm"].Desc, prometheus.GaugeValue, *chassisFan.SpeedPercent.SpeedRPM, chassisFanLabelvalues...)

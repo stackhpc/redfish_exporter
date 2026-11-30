@@ -61,7 +61,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) parseTemperatureReading(ch chan<- prometheus.Metric, reading schemas.SensorArrayExcerpt) {
-	chassisTemperatureLabelvalues := []string{"temperature", *c.chassisID, reading.DeviceName, reading.DataSourceURI}
+	chassisTemperatureLabelvalues := []string{"ThermalMetrics", *c.chassisID, reading.DeviceName, reading.DataSourceURI}
 	if reading.Reading != nil {
 		ch <- prometheus.MustNewConstMetric(thermal_common.MetricMap["chassis_temperature_celsius"].Desc, prometheus.GaugeValue, float64(*reading.Reading), chassisTemperatureLabelvalues...)
 	}

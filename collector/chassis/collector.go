@@ -191,7 +191,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) collectChassis(ch chan<- prometheus.Metric, chassis *schemas.Chassis) {
-	ChassisLabelValues := []string{"chassis", chassis.ID}
+	ChassisLabelValues := []string{"Chassis", chassis.ID}
 	if chassisStatusHealthValue, ok := common.ParseCommonStatusHealth(chassis.Status.Health); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["chassis_health"].Desc, prometheus.GaugeValue, chassisStatusHealthValue, ChassisLabelValues...)
 	}
@@ -202,7 +202,7 @@ func (c *Collector) collectChassis(ch chan<- prometheus.Metric, chassis *schemas
 		ch <- prometheus.MustNewConstMetric(metricMap["chassis_state"].Desc, prometheus.GaugeValue, chassisStatusStateValue, ChassisLabelValues...)
 	}
 
-	ChassisModelLabelValues := []string{"chassis", chassis.ID, chassis.Manufacturer, chassis.Model, chassis.PartNumber, chassis.SKU}
+	ChassisModelLabelValues := []string{"Chassis", chassis.ID, chassis.Manufacturer, chassis.Model, chassis.PartNumber, chassis.SKU}
 	ch <- prometheus.MustNewConstMetric(metricMap["chassis_model_info"].Desc, prometheus.GaugeValue, 1, ChassisModelLabelValues...)
 
 	physicalSecurity := chassis.PhysicalSecurity

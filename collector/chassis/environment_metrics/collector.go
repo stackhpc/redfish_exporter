@@ -63,12 +63,12 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	}
 
 	if environmentMetrics.PowerWatts.Reading != nil {
-		labelValues := []string{"power_wattage", c.chassis.ID, environmentMetrics.Name, environmentMetrics.ID}
+		labelValues := []string{"EnvironmentMetrics", c.chassis.ID, environmentMetrics.Name, environmentMetrics.ID}
 		ch <- prometheus.MustNewConstMetric(power_common.MetricMap["chassis_power_average_consumed_watts"].Desc, prometheus.GaugeValue, *environmentMetrics.PowerWatts.Reading, labelValues...)
 	}
 
 	if environmentMetrics.Voltage.Reading != nil {
-		labelValues := []string{"power_voltage", c.chassis.ID, environmentMetrics.Name, environmentMetrics.ID}
+		labelValues := []string{"EnvironmentMetrics", c.chassis.ID, environmentMetrics.Name, environmentMetrics.ID}
 		ch <- prometheus.MustNewConstMetric(power_common.MetricMap["chassis_power_voltage_volts"].Desc, prometheus.GaugeValue, *environmentMetrics.Voltage.Reading, labelValues...)
 	}
 }

@@ -80,7 +80,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) parseNetworkInterface(ch chan<- prometheus.Metric, networkInterface *schemas.NetworkInterface) {
-	systemNetworkInterfaceLabelValues := []string{c.system.Name, c.system.HostName, "network_interface", networkInterface.Name, networkInterface.ID}
+	systemNetworkInterfaceLabelValues := []string{c.system.Name, c.system.HostName, "NetworkInterface", networkInterface.Name, networkInterface.ID}
 
 	if stateValue, ok := common.ParseCommonStatusState(networkInterface.Status.State); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["system_network_interface_state"].Desc, prometheus.GaugeValue, stateValue, systemNetworkInterfaceLabelValues...)

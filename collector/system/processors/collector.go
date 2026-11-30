@@ -84,7 +84,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) parseProcessor(ch chan<- prometheus.Metric, processor *schemas.Processor) {
-	systemProcessorLabelValues := []string{c.system.Name, c.system.HostName, "processor", processor.Name, processor.ID}
+	systemProcessorLabelValues := []string{c.system.Name, c.system.HostName, "Processor", processor.Name, processor.ID}
 
 	if processorStateValue, ok := common.ParseCommonStatusState(processor.Status.State); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["system_processor_state"].Desc, prometheus.GaugeValue, processorStateValue, systemProcessorLabelValues...)
