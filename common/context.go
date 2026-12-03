@@ -20,6 +20,7 @@ const (
 
 type CollectionContext struct {
 	RedfishClient   *gofish.APIClient
+	RedfishEndpoint string
 	CollectLogs     bool
 	LogCount        map[string]int
 	DisabledMetrics []string
@@ -41,7 +42,12 @@ func NewCollectionContext(target string, hostconfig *HostConfig, logger *slog.Lo
 
 	// TODO.. query parameter could logcount_<logServiceName>=10
 
-	return &CollectionContext{RedfishClient: client, CollectLogs: collectLogs, LogCount: logCount, DisabledMetrics: disabledMetrics}, nil
+	return &CollectionContext{
+		RedfishClient:   client,
+		RedfishEndpoint: target,
+		CollectLogs:     collectLogs,
+		LogCount:        logCount,
+		DisabledMetrics: disabledMetrics}, nil
 }
 
 func newRedfishClient(host string, hostConfig *HostConfig) (*gofish.APIClient, error) {

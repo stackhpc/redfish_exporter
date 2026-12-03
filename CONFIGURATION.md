@@ -128,6 +128,16 @@ hosts:
       Sel: -1
 ```
 
+### Log forwarding OTel endpoint
+
+If collection is enabled, logs will be forwarded to the OTel endpoint configured via the `otel_endpoint` root level configuration option.
+
+```yaml
+otel_endpoint: "otel-service:4318"
+hosts:
+  ...
+```
+
 ## Disabling collection of specific groups of metrics
 
 Sometimes it isn't possible to gather all metrics from a BMC because

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log/slog"
@@ -8,7 +9,6 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
-	"sync"
 	"syscall"
 	"time"
 
@@ -21,6 +21,11 @@ import (
 	webflag "github.com/prometheus/exporter-toolkit/web/kingpinflag"
 	"github.com/stackhpc/redfish_exporter/collector"
 	"github.com/stackhpc/redfish_exporter/common"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
+	"go.opentelemetry.io/otel/sdk/resource"
+	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
 )
 
 var (
@@ -44,7 +49,7 @@ var (
 
 	targetStates = make(map[string]TargetState)
 
-	targetStatesMu = NewStringKeyLock()
+	targetStatesMu = common.NewStringKeyLock()
 )
 
 type TargetState struct {
@@ -55,44 +60,31 @@ type TargetState struct {
 	authBackoffEndTime int64
 }
 
-type StringKeyLock struct {
-	locks map[string]*sync.Mutex
-
-	mapLock sync.Mutex // to make the map safe concurrently
-}
-
-func NewStringKeyLock() *StringKeyLock {
-	return &StringKeyLock{locks: make(map[string]*sync.Mutex)}
-}
-
-func (l *StringKeyLock) getLockBy(key string) *sync.Mutex {
-	l.mapLock.Lock()
-	defer l.mapLock.Unlock()
-
-	ret, found := l.locks[key]
-	if found {
-		return ret
+func initOtelLoggerProvider(ctx context.Context, endpoint string) (*sdklog.LoggerProvider, error) {
+	exporter, err := otlploghttp.New(ctx,
+		otlploghttp.WithEndpoint(endpoint),
+		otlploghttp.WithInsecure(),
+	)
+	if err != nil {
+		return nil, err
 	}
 
-	ret = &sync.Mutex{}
-	l.locks[key] = ret
-	return ret
-}
+	res, err := resource.New(ctx,
+		resource.WithAttributes(
+			semconv.ServiceName("redfish_exporter"),
+		),
+	)
+	if err != nil {
+		return nil, err
+	}
+	provider := sdklog.NewLoggerProvider(
+		sdklog.WithResource(res),
+		sdklog.WithProcessor(sdklog.NewBatchProcessor(exporter)),
+	)
 
-func (l *StringKeyLock) Lock(key string) {
-	l.getLockBy(key).Lock()
-}
+	otel.SetLoggerProvider(provider)
 
-func (l *StringKeyLock) Unlock(key string) {
-	l.getLockBy(key).Unlock()
-}
-
-func (l *StringKeyLock) LockAll() {
-	l.mapLock.Lock()
-}
-
-func (l *StringKeyLock) UnlockAll() {
-	l.mapLock.Unlock()
+	return provider, nil
 }
 
 func init() {
@@ -287,6 +279,16 @@ func main() {
 	configLoggerCtx.Info("config file loaded", "operation", "sc.ReloadConfig")
 
 	SetLogLevel()
+
+	if sc.C.OtelEndpoint != nil {
+		initOtelLoggerProvider(context.Background(), *sc.C.OtelEndpoint)
+		otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
+			rootLoggerCtx.Error("[OTEL EXPORT ERROR]", "err", err)
+		}))
+		rootLoggerCtx.Info("Initialised otel endpoint")
+	} else {
+		rootLoggerCtx.Info("otel endpoint not initialised")
+	}
 
 	// load config in background to watch for config changes
 	hup := make(chan os.Signal, 1)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stmcginnis/gofish/schemas"
+	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/stackhpc/redfish_exporter/collector/chassis/environment_metrics"
 	"github.com/stackhpc/redfish_exporter/collector/chassis/network_adapters"
@@ -18,6 +19,7 @@ import (
 	"github.com/stackhpc/redfish_exporter/collector/chassis/thermal"
 	"github.com/stackhpc/redfish_exporter/collector/chassis/thermal_subsystem"
 	"github.com/stackhpc/redfish_exporter/common"
+	"github.com/stackhpc/redfish_exporter/common/log_reporter"
 )
 
 // ChassisSubsystem is the chassis subsystem
@@ -61,9 +63,11 @@ type Children struct {
 	// Some metrics were also moved to EnvironmentMetrics
 	environment_metrics *environment_metrics.Collector
 	network_adapters    *network_adapters.Collector
+	log_reporter        *log_reporter.LogReporter
+	chassis             *schemas.Chassis
 }
 
-func (c *Children) collect(ch chan<- prometheus.Metric) {
+func (c *Children) collect(ch chan<- prometheus.Metric, logger *slog.Logger, collectLogs bool) {
 	wg := &sync.WaitGroup{}
 	wg.Go(func() { c.thermal.Collect(ch) })
 	wg.Go(func() { c.thermal_subsystem.Collect(ch) })
@@ -71,6 +75,30 @@ func (c *Children) collect(ch chan<- prometheus.Metric) {
 	wg.Go(func() { c.power_subsystem.Collect(ch) })
 	wg.Go(func() { c.environment_metrics.Collect(ch) })
 	wg.Go(func() { c.network_adapters.Collect(ch) })
+
+	if collectLogs {
+		wg.Go(func() { c.log_reporter.Report() })
+
+		logServices, err := c.chassis.LogServices()
+		if err != nil {
+			logger.Error("error getting log services from chassis",
+				"chassis_id", c.chassis.ID, "chassis", c.chassis.Name,
+				"operation", "chassis.LogServices()", "err", err,
+			)
+			wg.Wait()
+			return
+		} else if logServices == nil {
+			logger.Debug("no log services found",
+				"chassis_id", c.chassis.ID, "chassis", c.chassis.Name,
+				"operation", "chassis.LogServices()",
+			)
+			wg.Wait()
+			return
+		}
+
+		c.log_reporter.UpdateChildren(logServices)
+	}
+
 	wg.Wait()
 }
 
@@ -84,8 +112,6 @@ type Collector struct {
 
 // NewCollector returns a collector that collecting chassis statistics
 func NewCollector(ctx *common.CollectionContext, logger *slog.Logger) *Collector {
-	// get service from redfish client
-
 	return &Collector{
 		Ctx: ctx,
 		Log: logger.With(
@@ -119,9 +145,14 @@ func (c *Collector) updateChildren(ch chan<- prometheus.Metric, chassis []*schem
 				power_subsystem:     power_subsystem.NewCollector(c.Ctx, chassisLogContext, chassis),
 				environment_metrics: environment_metrics.NewCollector(c.Ctx, chassisLogContext, chassis),
 				network_adapters:    network_adapters.NewCollector(c.Ctx, chassisLogContext, chassis),
+				log_reporter: log_reporter.NewLogReporter(c.Ctx, chassisLogContext, "redfish_exporter.chassis",
+					attribute.String("chassis_id", chassis.ID),
+					attribute.String("chassis", chassis.Name),
+				),
+				chassis: chassis,
 			}
 			c.children[chassis.ID] = child
-			wg.Go(func() { child.collect(ch) })
+			wg.Go(func() { child.collect(ch, chassisLogContext, c.Ctx.CollectLogs) })
 		}
 	}
 
@@ -156,7 +187,9 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 
 	// Collect from cached children
 	for _, child := range c.children {
-		wg.Go(func() { child.collect(ch) })
+		wg.Go(func() {
+			child.collect(ch, c.Log.With("chassis_id", child.chassis.ID, "chassis", child.chassis.Name), c.Ctx.CollectLogs)
+		})
 	}
 
 	// get a list of chassis from service
@@ -175,10 +208,6 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	for _, chassis := range chassises {
 		wg.Go(func() { c.collectChassis(ch, chassis) })
 
-		// process log services
-		if c.Ctx.CollectLogs {
-			wg.Go(func() { c.collectLogs(ch, chassis) })
-		}
 	}
 
 	// Update cached children
@@ -216,28 +245,6 @@ func (c *Collector) collectChassis(ch chan<- prometheus.Metric, chassis *schemas
 			ch <- prometheus.MustNewConstMetric(metricMap["chassis_physical_security_sensor_state"].Desc, prometheus.GaugeValue, phySecIntrusionSensor, ChassisPhysicalSecurityLabelValues...)
 		}
 	}
-}
-
-func (c *Collector) collectLogs(ch chan<- prometheus.Metric, chassis *schemas.Chassis) {
-	logServices, err := chassis.LogServices()
-	if err != nil {
-		c.Log.Error("error getting log services from chassis", "operation", "chassis.LogServices()", "err", err)
-		return
-	} else if logServices == nil {
-		c.Log.Debug("no log services found", "operation", "chassis.LogServices()")
-		return
-	}
-
-	wg := &sync.WaitGroup{}
-	for _, logService := range logServices {
-		wg.Go(func() {
-			if err = common.ParseLogService(ch, metricMap, c.Ctx, c.Log.With("log_service", logService.ID), ChassisSubsystem, chassis.ID, logService); err != nil {
-				c.Log.Error("error getting log entries from log service", "operation", "chassis.LogServices()", "err", err)
-			}
-		})
-	}
-
-	wg.Wait()
 }
 
 func parsePhySecIntrusionSensor(method schemas.IntrusionSensor) (float64, bool) {
