@@ -9,7 +9,9 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stackhpc/redfish_exporter/common"
+	"github.com/stackhpc/redfish_exporter/common/log_reporter"
 	"github.com/stmcginnis/gofish/schemas"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 // ManagerSubmanager is the manager subsystem
@@ -29,6 +31,7 @@ type Collector struct {
 	Ctx                   *common.CollectionContext
 	collectorScrapeStatus *prometheus.GaugeVec
 	Log                   *slog.Logger
+	children              map[string]Children
 }
 
 func createMetricMap() map[string]common.Metric {
@@ -43,6 +46,40 @@ func createMetricMap() map[string]common.Metric {
 	common.AddToMetricMap(metrics, ManagerSubmanager, "log_entry_severity_state", fmt.Sprintf("manager log entry severity state,%s", common.SeverityHelp), ManagerLogEntryLabelNames)
 
 	return metrics
+}
+
+type Children struct {
+	logReporter *log_reporter.LogReporter
+	manager     *schemas.Manager
+}
+
+func (c *Children) Report(logger *slog.Logger) {
+	startTime := time.Now()
+	wg := &sync.WaitGroup{}
+	wg.Go(func() { c.logReporter.Report() })
+
+	logServices, err := c.manager.LogServices()
+	if err != nil {
+		logger.Error("error getting log services from manager",
+			"manager_id", c.manager.ID, "manager", c.manager.Name,
+			"operation", "manager.LogServices()", "err", err,
+		)
+		wg.Wait()
+		return
+	} else if logServices == nil {
+		logger.Debug("no log services found",
+			"manager_id", c.manager.ID, "manager", c.manager.Name,
+			"operation", "manager.LogServices()",
+		)
+		wg.Wait()
+		return
+	}
+
+	c.logReporter.UpdateChildren(logServices)
+
+	wg.Wait()
+
+	logger.Debug("log services report complete", "duration", time.Now().Sub(startTime))
 }
 
 // NewCollector returns a collector that collecting memory statistics
@@ -60,7 +97,37 @@ func NewCollector(ctx *common.CollectionContext, logger *slog.Logger) *Collector
 			},
 			[]string{"collector"},
 		),
+		children: make(map[string]Children),
 	}
+}
+
+func (c *Collector) updateChildren(managers []*schemas.Manager) {
+	updated_managers := make([]string, 0, len(managers))
+	wg := &sync.WaitGroup{}
+	for _, manager := range managers {
+		updated_managers = append(updated_managers, manager.ID)
+		_, exists := c.children[manager.ID]
+		if !exists {
+			children := Children{
+				logReporter: log_reporter.NewLogReporter(c.Ctx, c.Log.With("manager_id", manager.ID, "manager", manager.Name), "redfish_exporter.manager",
+					attribute.String("redfish_exporter.manager.id", manager.ID),
+					attribute.String("redfish_exporter.manager.name", manager.Name),
+					attribute.String("redfish_exporter.bmc.endpoint", c.Ctx.RedfishEndpoint),
+				),
+				manager: manager,
+			}
+			wg.Go(func() { children.Report(c.Log) })
+			c.children[manager.ID] = children
+		}
+	}
+
+	// Clear children for Chassis that no longer exist
+	for ID, _ := range c.children {
+		if !slices.Contains(updated_managers, ID) {
+			delete(c.children, ID)
+		}
+	}
+	wg.Wait()
 }
 
 // Describe implemented prometheus.Collector
@@ -69,28 +136,34 @@ func (m *Collector) Describe(ch chan<- *prometheus.Desc) {
 		ch <- metric.Desc
 	}
 	m.collectorScrapeStatus.Describe(ch)
-
 }
 
 // Collect implemented prometheus.Collector
 func (m *Collector) Collect(ch chan<- prometheus.Metric) {
 	startTime := time.Now()
-	//get service
-	service := m.Ctx.RedfishClient.Service
+
+	wg := &sync.WaitGroup{}
+	if m.Ctx.CollectLogs {
+		for _, child := range m.children {
+			wg.Go(func() { child.Report(m.Log) })
+		}
+	}
 
 	// get a list of managers from service
-	managers, err := service.Managers()
+	managers, err := m.Ctx.RedfishClient.Service.Managers()
 	if err != nil {
 		m.Log.Error("error getting managers from service", "operation", "service.Managers()", "err", err)
+		wg.Wait()
 		return
 	}
 
-	wg := &sync.WaitGroup{}
 	for _, manager := range managers {
 		wg.Go(func() {
 			m.collectManager(ch, manager)
 		})
 	}
+
+	m.updateChildren(managers)
 
 	wg.Wait()
 	m.collectorScrapeStatus.WithLabelValues("manager").Set(float64(1))
@@ -98,7 +171,6 @@ func (m *Collector) Collect(ch chan<- prometheus.Metric) {
 }
 
 func (c *Collector) collectManager(ch chan<- prometheus.Metric, manager *schemas.Manager) {
-	logContext := c.Log.With("manager", manager.ID)
 	// overall manager metrics
 	managerType := fmt.Sprint(manager.ManagerType)
 
@@ -115,27 +187,5 @@ func (c *Collector) collectManager(ch chan<- prometheus.Metric, manager *schemas
 	}
 	if manager.FirmwareVersion != "" {
 		ch <- prometheus.MustNewConstMetric(metricMap["manager_firmware_info"].Desc, prometheus.GaugeValue, 1, append(ManagerLabelValues, manager.FirmwareVersion)...)
-	}
-
-	// process log services
-	if c.Ctx.CollectLogs {
-		logServices, err := manager.LogServices()
-		if err != nil {
-			logContext.Error("error getting log services from manager", "operation", "manager.LogServices()", "err", err)
-		} else if logServices == nil {
-			logContext.Debug("no log services found", "operation", "manager.LogServices()")
-		} else {
-			wg := &sync.WaitGroup{}
-
-			for _, logService := range logServices {
-				wg.Go(func() {
-					if err = common.ParseLogService(ch, metricMap, c.Ctx, logContext, ManagerSubmanager, manager.ID, logService); err != nil {
-						logContext.Error("error getting log entries from log service", "operation", "manager.LogServices()", "err", err)
-					}
-				})
-			}
-
-			wg.Wait()
-		}
 	}
 }

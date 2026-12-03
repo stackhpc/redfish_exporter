@@ -5,6 +5,7 @@ This is a largely reworked fork of the original project from [jenningsloy318](ht
 It supports more metrics, including the new `ThermalSubsystem` and `PowerSubsystem` resources.
 Scrape performance is greatly improved, and unit testing is employed to ensure stability.
 Metrics present in the original exporter should still be present here, see [v3.0.0 release notes][2] for more details on potentially breaking changes.
+It also supports forwarding BMC logs to an OTel endpoint.
 
 ## Building
 

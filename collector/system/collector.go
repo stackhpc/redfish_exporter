@@ -17,7 +17,9 @@ import (
 	"github.com/stackhpc/redfish_exporter/collector/system/simple_storage"
 	"github.com/stackhpc/redfish_exporter/collector/system/storage"
 	"github.com/stackhpc/redfish_exporter/common"
+	"github.com/stackhpc/redfish_exporter/common/log_reporter"
 	"github.com/stmcginnis/gofish/schemas"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 var (
@@ -66,9 +68,11 @@ type Children struct {
 	processors          *processors.Collector
 	simple_storage      *simple_storage.Collector
 	storage             *storage.Collector
+	log_reporter        *log_reporter.LogReporter
+	system              *schemas.ComputerSystem
 }
 
-func (c *Children) collect(ch chan<- prometheus.Metric, disabledMetrics []string) {
+func (c *Children) collect(ch chan<- prometheus.Metric, logger *slog.Logger, disabledMetrics []string, collectLogs bool) {
 	wg := &sync.WaitGroup{}
 	if !slices.Contains(disabledMetrics, "ethernet_interfaces") {
 		wg.Go(func() { c.ethernet_interfaces.Collect(ch) })
@@ -93,6 +97,29 @@ func (c *Children) collect(ch chan<- prometheus.Metric, disabledMetrics []string
 	}
 	if !slices.Contains(disabledMetrics, "storage") {
 		wg.Go(func() { c.storage.Collect(ch) })
+	}
+
+	if collectLogs {
+		wg.Go(func() { c.log_reporter.Report() })
+
+		logServices, err := c.system.LogServices()
+		if err != nil {
+			logger.Error("error getting log services from system",
+				"system_id", c.system.ID, "system", c.system.Name,
+				"operation", "system.LogServices()", "err", err,
+			)
+			wg.Wait()
+			return
+		} else if logServices == nil {
+			logger.Debug("no log services found",
+				"system_id", c.system.ID, "system", c.system.Name,
+				"operation", "system.LogServices()",
+			)
+			wg.Wait()
+			return
+		}
+
+		c.log_reporter.UpdateChildren(logServices)
 	}
 	wg.Wait()
 }
@@ -143,9 +170,16 @@ func (c *Collector) updateChildren(ch chan<- prometheus.Metric, systems []*schem
 				processors:          processors.NewCollector(c.Ctx, systemLogContext, system),
 				simple_storage:      simple_storage.NewCollector(c.Ctx, systemLogContext, system),
 				storage:             storage.NewCollector(c.Ctx, systemLogContext, system),
+				log_reporter: log_reporter.NewLogReporter(c.Ctx, systemLogContext, "redfish_exporter.system",
+					attribute.String("system_id", system.ID),
+					attribute.String("system", system.Name),
+				),
+				system: system,
 			}
 			c.children[system.ID] = child
-			wg.Go(func() { child.collect(ch, c.Ctx.DisabledMetrics) })
+			wg.Go(func() {
+				child.collect(ch, c.Log.With("system_id", system.ID, "system", system.Name), c.Ctx.DisabledMetrics, c.Ctx.CollectLogs)
+			})
 		}
 	}
 
@@ -182,7 +216,9 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	wg := &sync.WaitGroup{}
 	// Collect from cached children
 	for _, child := range c.children {
-		wg.Go(func() { child.collect(ch, c.Ctx.DisabledMetrics) })
+		wg.Go(func() {
+			child.collect(ch, c.Log.With("system_id", child.system.ID, "system", child.system.Name), c.Ctx.DisabledMetrics, c.Ctx.CollectLogs)
+		})
 	}
 
 	systems, err := service.Systems()
@@ -195,10 +231,6 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 	for _, system := range systems {
 		wg.Go(func() { c.collectOverallMetrics(ch, system) })
 
-		// process log services
-		if c.Ctx.CollectLogs {
-			wg.Go(func() { c.collectLogs(ch, system) })
-		}
 	}
 
 	// Update cached children
@@ -254,26 +286,4 @@ func (c *Collector) collectOverallMetrics(ch chan<- prometheus.Metric, system *s
 	if healthRollup, ok := common.ParseCommonStatusHealth(system.MemorySummary.Status.HealthRollup); ok {
 		ch <- prometheus.MustNewConstMetric(metricMap["system_total_memory_health_rollup"].Desc, prometheus.GaugeValue, healthRollup, systemLabelValues...)
 	}
-}
-
-func (c *Collector) collectLogs(ch chan<- prometheus.Metric, system *schemas.ComputerSystem) {
-	logServices, err := system.LogServices()
-	if err != nil {
-		c.Log.Error("error getting log services from system", "operation", "system.LogServices()", "err", err)
-		return
-	} else if logServices == nil {
-		c.Log.Debug("no log services found", "operation", "system.LogServices()")
-		return
-	}
-
-	wg := &sync.WaitGroup{}
-	for _, logService := range logServices {
-		wg.Go(func() {
-			if err = common.ParseLogService(ch, metricMap, c.Ctx, c.Log.With("log_service", logService.ID), Subsystem, system.ID, logService); err != nil {
-				c.Log.Error("error getting log entries from log service", "operation", "chassis.LogServices()", "err", err)
-			}
-		})
-	}
-
-	wg.Wait()
 }

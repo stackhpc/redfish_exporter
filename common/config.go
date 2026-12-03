@@ -9,9 +9,10 @@ import (
 )
 
 type Config struct {
-	Hosts    map[string]HostConfig `yaml:"hosts"`
-	Groups   map[string]HostConfig `yaml:"groups"`
-	Loglevel string                `yaml:"loglevel"`
+	Hosts        map[string]HostConfig `yaml:"hosts"`
+	Groups       map[string]HostConfig `yaml:"groups"`
+	Loglevel     string                `yaml:"loglevel"`
+	OtelEndpoint *string               `yaml:"otel_endpoint"`
 }
 
 type SafeConfig struct {
