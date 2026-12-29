@@ -87,17 +87,22 @@ func initOtelLoggerProvider(ctx context.Context, endpoint string) (*sdklog.Logge
 	return provider, nil
 }
 
-func init() {
+func parseFlags(app *kingpin.Application, args []string) (promslog.Config, *os.File) {
 	promslogConfig := promslog.Config{}
-	promslogflag.AddFlags(kingpin.CommandLine, &promslogConfig)
-	kingpin.HelpFlag.Short('h')
-	kingpin.Parse()
+	promslogflag.AddFlags(app, &promslogConfig)
+	logPath := app.Flag("log.file", "Append exporter logs to this file instead of stderr.").
+		PlaceHolder("PATH").String()
+	app.HelpFlag.Short('h')
+	kingpin.MustParse(app.Parse(args))
 
-	rootLoggerCtx = promslog.New(&promslogConfig).With("app", "redfish_exporter")
-	slog.SetDefault(rootLoggerCtx)
+	if *logPath == "" {
+		return promslogConfig, nil
+	}
 
-	hostname, _ := os.Hostname()
-	slog.Info(fmt.Sprintf("version %s, build revision %s, build branch %s, built at %s on host %s", Version, BuildRevision, BuildBranch, BuildTime, hostname))
+	logFile, err := os.OpenFile(*logPath, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
+	app.FatalIfError(err, "could not open log file")
+	promslogConfig.Writer = logFile
+	return promslogConfig, logFile
 }
 
 func reloadHandler(configLoggerCtx *slog.Logger) http.HandlerFunc {
@@ -268,6 +273,16 @@ func metricsHandler() http.HandlerFunc {
 }
 
 func main() {
+	promslogConfig, logFile := parseFlags(kingpin.CommandLine, os.Args[1:])
+	if logFile != nil {
+		defer logFile.Close()
+	}
+	rootLoggerCtx = promslog.New(&promslogConfig).With("app", "redfish_exporter")
+	slog.SetDefault(rootLoggerCtx)
+
+	hostname, _ := os.Hostname()
+	slog.Info(fmt.Sprintf("version %s, build revision %s, build branch %s, built at %s on host %s", Version, BuildRevision, BuildBranch, BuildTime, hostname))
+
 	configLoggerCtx := rootLoggerCtx.With("config", *configFile)
 	configLoggerCtx.Info("starting app")
 	// load config  first time
