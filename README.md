@@ -24,6 +24,11 @@ redfish_exporter --config.file=redfish_exporter.yml
 ```
 and run `redfish_exporter -h` for more options.
 
+By default, the exporter writes its own logs to stderr. Use
+`--log.file=/path/to/exporter.log` to append them to a file. The exporter creates
+the file if needed. Its parent directory must already exist.
+`--log.level` and `--log.format` also apply to file output.
+
 ### As a container
 An official container image is provided at `ghcr.io/stackhpc/redfish_exporter`.
 
