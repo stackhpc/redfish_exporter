@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/prometheus/common/expfmt"
 	"github.com/stmcginnis/gofish"
 	"github.com/stretchr/testify/assert"
@@ -52,15 +52,26 @@ func CreateRedfishClient(t *testing.T, path string) *gofish.APIClient {
 	return redfishClient
 }
 
+// CollectAndCompare compares every sample by default. Supply metric names only
+// when testing part of a collector, such as a parent that also emits child metrics.
 func CollectAndCompare(t *testing.T, c prometheus.Collector, expected string, metricNames ...string) {
 	t.Helper()
 
-	actualBytes, err := testutil.CollectAndFormat(c, expfmt.TypeTextPlain, metricNames...)
-	if err != nil {
-		t.Fatalf("failed to collect and format: %v", err)
+	registry := prometheus.NewPedanticRegistry()
+	require.NoError(t, registry.Register(c))
+	families, err := registry.Gather()
+	require.NoError(t, err)
+
+	var actual strings.Builder
+	for _, family := range families {
+		if len(metricNames) > 0 && !slices.Contains(metricNames, family.GetName()) {
+			continue
+		}
+		_, err := expfmt.MetricFamilyToText(&actual, family)
+		require.NoError(t, err)
 	}
 
-	actualLines := extractLines(string(actualBytes))
+	actualLines := extractLines(actual.String())
 	expectedLines := extractLines(expected)
 
 	// Sort both slices so the order is deterministic

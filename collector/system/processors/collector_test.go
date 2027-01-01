@@ -64,12 +64,7 @@ func TestPublicTower_2026_2(t *testing.T) {
        	redfish_system_processor_total_threads{hostname="devrender2",processor="Processor",processor_id="CPU7",resource="Processor",system="Dev-Render-2"} 32
         redfish_system_processor_total_threads{hostname="devrender2",processor="Processor",processor_id="CPU8",resource="Processor",system="Dev-Render-2"} 32
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_processor_state",
-		"redfish_system_processor_health_state",
-		"redfish_system_processor_total_threads",
-		"redfish_system_processor_total_cores",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }
 
 func TestPublicComposeAction_2026_2(t *testing.T) {
@@ -87,9 +82,11 @@ func TestPublicComposeAction_2026_2(t *testing.T) {
 
 	collector := processors.NewCollector(&ctx, logger, systems[0])
 	expected := `
-       	redfish_system_processor_health_rollup{hostname="WIN-02GODDHDJTC",processor="CPU.Socket.1",processor_id="BladeServer-1-CPU1",resource="Processor",system="Sled-1"} 1
+		redfish_system_processor_health_rollup{hostname="WIN-02GODDHDJTC",processor="CPU.Socket.1",processor_id="BladeServer-1-CPU1",resource="Processor",system="Sled-1"} 1
+		redfish_system_processor_health_state{hostname="WIN-02GODDHDJTC",processor="CPU.Socket.1",processor_id="BladeServer-1-CPU1",resource="Processor",system="Sled-1"} 1
+		redfish_system_processor_state{hostname="WIN-02GODDHDJTC",processor="CPU.Socket.1",processor_id="BladeServer-1-CPU1",resource="Processor",system="Sled-1"} 1
+		redfish_system_processor_total_cores{hostname="WIN-02GODDHDJTC",processor="CPU.Socket.1",processor_id="BladeServer-1-CPU1",resource="Processor",system="Sled-1"} 4
+		redfish_system_processor_total_threads{hostname="WIN-02GODDHDJTC",processor="CPU.Socket.1",processor_id="BladeServer-1-CPU1",resource="Processor",system="Sled-1"} 4
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_processor_health_rollup",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

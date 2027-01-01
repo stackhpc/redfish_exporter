@@ -27,10 +27,5 @@ func TestPublicACD_2026_2(t *testing.T) {
        	redfish_manager_power_state{manager_id="BMC",model="Joo Janta 200",name="Manager",type="BMC"} 1
        	redfish_manager_state{manager_id="BMC",model="Joo Janta 200",name="Manager",type="BMC"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_manager_state",
-		"redfish_manager_health_state",
-		"redfish_manager_power_state",
-		"redfish_manager_firmware_info",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

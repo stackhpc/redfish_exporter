@@ -41,11 +41,7 @@ func TestPublicApplications_2026_2(t *testing.T) {
        	redfish_system_storage_drive_state{drive="Drive Sample",drive_id="3D58ECBC375FD9F2",hostname="web483",resource="Drive",system="WebFrontEnd483"} 1
        	redfish_system_storage_drive_state{drive="Drive Sample",drive_id="3F5A8C54207B7233",hostname="web483",resource="Drive",system="WebFrontEnd483"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_storage_drive_state",
-		"redfish_system_storage_drive_health_state",
-		"redfish_system_storage_drive_capacity",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }
 
 func TestPublicComposeAction_2026_2(t *testing.T) {
@@ -66,11 +62,18 @@ func TestPublicComposeAction_2026_2(t *testing.T) {
 
 	collector := drives.NewCollector(&ctx, logger, storages[0], &systems[0].HostName, &systems[0].Name)
 	expected := `
+		redfish_system_storage_drive_capacity{drive="Physical Disk 0:1:0",drive_id="2",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1.000204886016e+12
+		redfish_system_storage_drive_capacity{drive="Physical Disk 3:0",drive_id="1",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 2.99999999488e+11
+		redfish_system_storage_drive_capacity{drive="Physical Disk 4:0",drive_id="3",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 2.99999999488e+11
 		redfish_system_storage_drive_health_rollup{drive="Physical Disk 0:1:0",drive_id="2",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
-       	redfish_system_storage_drive_health_rollup{drive="Physical Disk 3:0",drive_id="1",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
-       	redfish_system_storage_drive_health_rollup{drive="Physical Disk 4:0",drive_id="3",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
+		redfish_system_storage_drive_health_rollup{drive="Physical Disk 3:0",drive_id="1",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
+		redfish_system_storage_drive_health_rollup{drive="Physical Disk 4:0",drive_id="3",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
+		redfish_system_storage_drive_health_state{drive="Physical Disk 0:1:0",drive_id="2",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
+		redfish_system_storage_drive_health_state{drive="Physical Disk 3:0",drive_id="1",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
+		redfish_system_storage_drive_health_state{drive="Physical Disk 4:0",drive_id="3",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
+		redfish_system_storage_drive_state{drive="Physical Disk 0:1:0",drive_id="2",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
+		redfish_system_storage_drive_state{drive="Physical Disk 3:0",drive_id="1",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
+		redfish_system_storage_drive_state{drive="Physical Disk 4:0",drive_id="3",hostname="WIN-02GODDHDJTC",resource="Drive",system="Sled-1"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_storage_drive_health_rollup",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

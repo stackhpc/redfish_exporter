@@ -34,10 +34,5 @@ func TestPublicRackmount1_2026_2(t *testing.T) {
        	redfish_system_simple_storage_health_rollup{hostname="web483",resource="SimpleStorage",simple_storage="Simple Storage Controller",system="WebFrontEnd483"} 2
        	redfish_system_simple_storage_health_state{hostname="web483",resource="SimpleStorage",simple_storage="Simple Storage Controller",system="WebFrontEnd483"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_simple_storage_device_state",
-		"redfish_system_simple_storage_device_health_state",
-		"redfish_system_simple_storage_health_state",
-		"redfish_system_simple_storage_health_rollup",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

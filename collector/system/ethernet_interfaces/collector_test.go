@@ -34,10 +34,5 @@ func TestPublicACD_2026_2(t *testing.T) {
        	redfish_system_ethernet_interface_state{ethernet_interface="",ethernet_interface_id="SC2KP1F0",ethernet_interface_speed="1000 Mbps",hostname="web483",resource="EthernetInterface",system="WebFrontEnd483"} 1
        	redfish_system_ethernet_interface_state{ethernet_interface="",ethernet_interface_id="SC2KP2F0",ethernet_interface_speed="1000 Mbps",hostname="web483",resource="EthernetInterface",system="WebFrontEnd483"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_ethernet_interface_state",
-		"redfish_system_ethernet_interface_health_state",
-		"redfish_system_ethernet_interface_link_status",
-		"redfish_system_ethernet_interface_link_enabled",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }
