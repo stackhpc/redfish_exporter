@@ -32,11 +32,7 @@ func TestPublicTower_2026_2(t *testing.T) {
        	redfish_chassis_network_port_state{chassis_id="Tower",network_adapter="Network Adapter",network_adapter_id="NIC1",network_physical_port_number="NIC 1",network_port="NIC Port 1",network_port_connectiont_type="",network_port_id="1",network_port_type="",resource="Port"} 1
        	redfish_chassis_network_port_state{chassis_id="Tower",network_adapter="Network Adapter",network_adapter_id="NIC1",network_physical_port_number="NIC 1",network_port="NIC Port 2",network_port_connectiont_type="",network_port_id="2",network_port_type="",resource="Port"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_chassis_network_port_health_state",
-		"redfish_chassis_network_port_link_speed_gbps",
-		"redfish_chassis_network_port_state",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }
 
 func TestPublicACD_2026_2(t *testing.T) {
@@ -77,8 +73,5 @@ func TestPublicACD_2026_2(t *testing.T) {
        	redfish_chassis_network_port_link_state{chassis_id="1U",network_adapter="NetworkAdapter",network_adapter_id="Slot4",network_physical_port_number="",network_port="25Gbps Ethernet Support",network_port_connectiont_type="",network_port_id="PHY_P3",network_port_type="Ethernet",resource="Port"} 1
        	redfish_chassis_network_port_link_state{chassis_id="1U",network_adapter="NetworkAdapter",network_adapter_id="Slot4",network_physical_port_number="",network_port="25Gbps Ethernet Support",network_port_connectiont_type="",network_port_id="PHY_P4",network_port_type="Ethernet",resource="Port"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_chassis_network_port_link_state",
-		"redfish_chassis_network_port_link_speed_gbps",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

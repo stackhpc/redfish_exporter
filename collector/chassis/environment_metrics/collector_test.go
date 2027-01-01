@@ -27,9 +27,6 @@ func TestPublicTower_2026_2(t *testing.T) {
 	expected := `
        	redfish_chassis_power_average_consumed_watts{chassis_id="Tower",resource="EnvironmentMetrics",sensor_id="EnvironmentMetrics",sensor_name="Chassis Environment Metrics"} 974
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		// No mockups include voltage on chassis environment metrics
-		// "redfish_chassis_power_voltage_volts",
-		"redfish_chassis_power_average_consumed_watts",
-	)
+	// This mockup has no chassis voltage reading.
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

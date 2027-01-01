@@ -44,10 +44,5 @@ func TestPublicTower_2026_2(t *testing.T) {
        	redfish_chassis_fan_state{chassis_id="Tower",fan="Fan for CPU 1",fan_id="CPU1",resource="Fan"} 1
        	redfish_chassis_fan_state{chassis_id="Tower",fan="Fan for CPU 2",fan_id="CPU2",resource="Fan"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_chassis_fan_health",
-		"redfish_chassis_fan_rpm_percentage",
-		"redfish_chassis_fan_rpm",
-		"redfish_chassis_fan_state",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

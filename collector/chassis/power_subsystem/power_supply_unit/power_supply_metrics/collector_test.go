@@ -34,11 +34,6 @@ func TestPublicACD_2026_2(t *testing.T) {
 		redfish_chassis_power_powersupply_power_input_watts{chassis_id="1U",power_supply="Power Supply Bay 1",power_supply_id="Bay1",resource="PowerSupplyMetrics"} 937.4
        	redfish_chassis_power_powersupply_power_output_watts{chassis_id="1U",power_supply="Power Supply Bay 1",power_supply_id="Bay1",resource="PowerSupplyMetrics"} 937.4
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_chassis_power_powersupply_power_input_watts",
-		"redfish_chassis_power_powersupply_power_output_watts",
-		// None of the Redfish mockups include power load percent
-		// "redfish_chassis_power_powersupply_power_load_percent",
-		// "redfish_chassis_power_powersupply_power_efficiency_percent",
-	)
+	// The mockup supplies power readings but no load or efficiency percentages.
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

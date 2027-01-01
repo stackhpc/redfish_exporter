@@ -35,13 +35,5 @@ func TestDSP2043_1_0_0(t *testing.T) {
        	redfish_chassis_power_voltage_volts{chassis_id="1U",resource="Power",sensor_id="0",sensor_name="VRM1 Voltage"} 12
        	redfish_chassis_power_voltage_volts{chassis_id="1U",resource="Power",sensor_id="1",sensor_name="VRM2 Voltage"} 5
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_chassis_power_voltage_state",
-		"redfish_chassis_power_voltage_volts",
-		"redfish_chassis_power_average_consumed_watts",
-		"redfish_chassis_power_powersupply_state",
-		"redfish_chassis_power_powersupply_health",
-		"redfish_chassis_power_powersupply_last_power_output_watts",
-		"redfish_chassis_power_powersupply_power_capacity_watts",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

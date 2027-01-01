@@ -49,9 +49,5 @@ func TestPublicTower_2026_2(t *testing.T) {
        	redfish_system_pcie_device_state{hostname="devrender2",pcie_device="PCI Device in Slot 4",pcie_device_id="Slot4",pcie_device_partnumber="232-4598D7",pcie_device_type="MultiFunction",pcie_serial_number="2M220100SM",resource="PCIeDevice",system="Dev-Render-2"} 1
        	redfish_system_pcie_device_state{hostname="devrender2",pcie_device="Simple Two-Port NIC",pcie_device_id="IntegratedNIC",pcie_device_partnumber="232-4598D7",pcie_device_type="MultiFunction",pcie_serial_number="2M220100SL",resource="PCIeDevice",system="Dev-Render-2"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_pcie_device_state",
-		"redfish_system_pcie_device_health_state",
-		"redfish_system_pcie_device_health_rollup",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

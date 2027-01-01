@@ -5,7 +5,11 @@ They then run the tested collector against this mockup and validate the Promethe
 # Adding metrics/collectors
 If adding a metric to an existing collector, please make sure to add it to the tests for that collector.
 
-The easiest way to do this is to add the metric name to the `CollectAndCompare` call, run the test, and inspect the diff produced manually. If it looks correct, then add it to the expected output so we can ensure it doesn't change unexpectedly.
+For a leaf collector, call `CollectAndCompare(t, collector, expected)` without a list of metric names.
+The test compares the complete output, including any unexpected metrics. Run the test and check the
+diff against the mockup before updating the expected samples.
+
+A parent collector can pass specific metric names after `expected` to leave its children's output to their own tests.
 
 New collectors must be added for any request to the BMC, i.e. if you are processing some property on an existing object, this can be added to an existing metric, if you are calling a function on an object to get a new one this must be a new collector.
 This is to ensure requests are made as parallel as possible to keep scrape times down.

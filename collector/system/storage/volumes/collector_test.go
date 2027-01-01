@@ -40,9 +40,5 @@ func TestPublicLocalStorage_2026_2(t *testing.T) {
        	redfish_system_storage_volume_state{hostname="web483",resource="Volume",system="WebFrontEnd483",volume="Virtual Disk 2",volume_id="2"} 1
        	redfish_system_storage_volume_state{hostname="web483",resource="Volume",system="WebFrontEnd483",volume="Virtual Disk 3",volume_id="3"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_storage_volume_state",
-		"redfish_system_storage_volume_health_state",
-		"redfish_system_storage_volume_capacity",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

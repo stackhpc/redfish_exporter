@@ -74,11 +74,7 @@ func TestPublicTower_2026_2(t *testing.T) {
        	redfish_system_memory_state{hostname="devrender2",memory="Regular Memory",memory_id="DIMM8",resource="Memory",system="Dev-Render-2"} 1
        	redfish_system_memory_state{hostname="devrender2",memory="Regular Memory",memory_id="DIMM9",resource="Memory",system="Dev-Render-2"} 7
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_memory_state",
-		"redfish_system_memory_health_state",
-		"redfish_system_memory_capacity",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }
 
 func TestPublicCXL_2026_2(t *testing.T) {
@@ -96,12 +92,22 @@ func TestPublicCXL_2026_2(t *testing.T) {
 
 	collector := memory.NewCollector(&ctx, logger, systems[0])
 	expected := `
+		redfish_system_memory_capacity{hostname="",memory="CXL Device memory",memory_id="CXL2",resource="Memory",system="CXL System"} 4096
+		redfish_system_memory_capacity{hostname="",memory="CXL Device memory",memory_id="CXL3",resource="Memory",system="CXL System"} 4096
+		redfish_system_memory_capacity{hostname="",memory="CXL Device memory",memory_id="RCXL2",resource="Memory",system="CXL System"} 4096
+		redfish_system_memory_capacity{hostname="",memory="CXL Device memory",memory_id="RCXL3",resource="Memory",system="CXL System"} 4096
 		redfish_system_memory_health_rollup{hostname="",memory="CXL Device memory",memory_id="CXL2",resource="Memory",system="CXL System"} 1
-       	redfish_system_memory_health_rollup{hostname="",memory="CXL Device memory",memory_id="CXL3",resource="Memory",system="CXL System"} 1
-       	redfish_system_memory_health_rollup{hostname="",memory="CXL Device memory",memory_id="RCXL2",resource="Memory",system="CXL System"} 1
-       	redfish_system_memory_health_rollup{hostname="",memory="CXL Device memory",memory_id="RCXL3",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_health_rollup{hostname="",memory="CXL Device memory",memory_id="CXL3",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_health_rollup{hostname="",memory="CXL Device memory",memory_id="RCXL2",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_health_rollup{hostname="",memory="CXL Device memory",memory_id="RCXL3",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_health_state{hostname="",memory="CXL Device memory",memory_id="CXL2",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_health_state{hostname="",memory="CXL Device memory",memory_id="CXL3",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_health_state{hostname="",memory="CXL Device memory",memory_id="RCXL2",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_health_state{hostname="",memory="CXL Device memory",memory_id="RCXL3",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_state{hostname="",memory="CXL Device memory",memory_id="CXL2",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_state{hostname="",memory="CXL Device memory",memory_id="CXL3",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_state{hostname="",memory="CXL Device memory",memory_id="RCXL2",resource="Memory",system="CXL System"} 1
+		redfish_system_memory_state{hostname="",memory="CXL Device memory",memory_id="RCXL3",resource="Memory",system="CXL System"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_system_memory_health_rollup",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }

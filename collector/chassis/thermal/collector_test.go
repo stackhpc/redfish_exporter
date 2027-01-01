@@ -47,16 +47,5 @@ func TestDSP2043_1_0_0(t *testing.T) {
        	redfish_chassis_temperature_sensor_state{chassis_id="1U",resource="Thermal",sensor="CPU2 Temp",sensor_id="1"} 2
        	redfish_chassis_temperature_sensor_state{chassis_id="1U",resource="Thermal",sensor="Chassis Intake Temp",sensor_id="2"} 1
 	`
-	redfish_test.CollectAndCompare(t, collector, expected,
-		"redfish_chassis_fan_health",
-		"redfish_chassis_fan_rpm_lower_threshold_fatal",
-		"redfish_chassis_fan_rpm_max",
-		"redfish_chassis_fan_rpm_min",
-		"redfish_chassis_fan_rpm_percentage",
-		"redfish_chassis_fan_rpm",
-		"redfish_chassis_fan_state",
-		"redfish_chassis_temperature_celsius",
-		"redfish_chassis_temperature_sensor_health",
-		"redfish_chassis_temperature_sensor_state",
-	)
+	redfish_test.CollectAndCompare(t, collector, expected)
 }
